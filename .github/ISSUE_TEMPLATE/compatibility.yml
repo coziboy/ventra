@@ -1,0 +1,70 @@
+name: Compatibility report
+description: Report how Ventra works on your Mac, so the Compatibility table can grow.
+title: "Compatibility: <Mac model> (<chip>)"
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Run the commands below and paste the output. `probe` puts the fan back to auto at the end;
+        if anything is left in manual, run `sudo ventra-cli auto-all`.
+  - type: input
+    id: model
+    attributes:
+      label: Model ID
+      description: Output of `sysctl -n hw.model`
+      placeholder: Mac14,7
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and chip
+      placeholder: MacBook Pro 13" (2022), M2
+    validations:
+      required: true
+  - type: textarea
+    id: macos
+    attributes:
+      label: macOS version
+      description: Output of `sw_vers`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: list
+    attributes:
+      label: ventra-cli list
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: temp
+    attributes:
+      label: ventra-cli temp
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: probe
+    attributes:
+      label: sudo ventra-cli probe 0 4000
+      render: text
+  - type: dropdown
+    id: manual
+    attributes:
+      label: Did the fan audibly change speed in Manual mode?
+      options: ["Yes", "No", "Did not try"]
+    validations:
+      required: true
+  - type: dropdown
+    id: curve
+    attributes:
+      label: Did Temp curve follow the temperature?
+      options: ["Yes", "No", "Did not try"]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

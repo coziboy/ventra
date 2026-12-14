@@ -1,0 +1,88 @@
+name: Ventra
+
+options:
+  bundleIdPrefix: dev.andreas
+  deploymentTarget: { macOS: "14.0" }
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CODE_SIGN_STYLE: Automatic
+    # Ad-hoc signing so `xcodebuild` works without an Apple Developer team.
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: YES
+
+packages:
+  VentraCore:
+    path: Packages/VentraCore
+
+targets:
+  Ventra:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+      - path: Helper/dev.andreas.ventra.helper.plist
+        buildPhase: resources
+    dependencies:
+      - package: VentraCore
+      # The root helper and the CLI ship in Contents/Helpers. The installer
+      # copies the helper to /Library/PrivilegedHelperTools.
+      - target: VentraHelper
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+      - target: VentraCLITool
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: dev.andreas.Ventra
+    info:
+      path: App/Info.plist
+      properties:
+        # Menu bar only, no Dock icon. No App Sandbox: IOKit SMC access needs it off.
+        LSUIElement: true
+        NSPrincipalClass: NSApplication
+        CFBundleName: Ventra
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+
+  VentraHelper:
+    type: tool
+    platform: macOS
+    settings:
+      PRODUCT_NAME: dev.andreas.ventra.helper
+      PRODUCT_MODULE_NAME: VentraHelper
+      PRODUCT_BUNDLE_IDENTIFIER: dev.andreas.ventra.helper
+    sources: [Helper/main.swift]
+    dependencies:
+      - package: VentraCore
+        product: VentraCore
+
+  # Named apart from its product, like TimeTracker's CLI target.
+  VentraCLITool:
+    type: tool
+    platform: macOS
+    settings:
+      PRODUCT_NAME: ventra-cli
+      PRODUCT_MODULE_NAME: VentraCLITool
+      PRODUCT_BUNDLE_IDENTIFIER: dev.andreas.Ventra.cli
+    sources: [Packages/VentraCore/Sources/ventra-cli]
+    dependencies:
+      - package: VentraCore
+        product: VentraCore
+
+schemes:
+  Ventra:
+    build:
+      targets:
+        Ventra: all
+    run:
+      config: Debug

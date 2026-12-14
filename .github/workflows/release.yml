@@ -1,0 +1,56 @@
+name: Release
+
+# Push a tag like v0.1.0 to build Ventra.app and publish it as a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unit tests
+        working-directory: Packages/VentraCore
+        run: swift test
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build app (Release, ad-hoc signed)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          xcodegen generate
+          xcodebuild -scheme Ventra -configuration Release \
+            -derivedDataPath build/DerivedData \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            build
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Package
+        run: |
+          APP=build/DerivedData/Build/Products/Release/Ventra.app
+          codesign --verify --deep --strict "$APP"
+          ZIP="Ventra-$VERSION.zip"
+          # ditto keeps the bundle's symlinks and code signature intact.
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          shasum -a 256 "$ZIP" | tee "$ZIP.sha256"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<NOTES
+          Ventra $VERSION for Apple Silicon Macs, macOS 14 or later.
+
+          Not notarized: see [Install](https://github.com/${GITHUB_REPOSITORY}/#download) for how to open it the first time.
+
+          SHA-256: \`$(cut -d' ' -f1 "$ZIP.sha256")\`
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "$ZIP" "$ZIP.sha256" \
+            --title "Ventra $VERSION" --notes-file notes.md --generate-notes

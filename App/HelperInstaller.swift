@@ -28,10 +28,12 @@ enum HelperInstaller {
       "/bin/mkdir -p /Library/PrivilegedHelperTools",
       // rm before cp: overwriting a signed binary in place can get it killed at launch.
       "/bin/rm -f \(quote(binDest))",
-      "/bin/cp \(quote(helper)) \(quote(binDest))",
+      // -X: don't copy extended attributes, so a downloaded app's quarantine
+      // flag does not follow the helper into /Library.
+      "/bin/cp -X \(quote(helper)) \(quote(binDest))",
       "/usr/sbin/chown root:wheel \(quote(binDest))",
       "/bin/chmod 755 \(quote(binDest))",
-      "/bin/cp \(quote(plist)) \(quote(plistDest))",
+      "/bin/cp -X \(quote(plist)) \(quote(plistDest))",
       "/usr/sbin/chown root:wheel \(quote(plistDest))",
       "/bin/chmod 644 \(quote(plistDest))",
       "/bin/launchctl bootstrap system \(quote(plistDest))",

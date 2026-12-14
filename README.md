@@ -1,5 +1,7 @@
 # Ventra
 
+[![CI](https://github.com/coziboy/ventra/actions/workflows/ci.yml/badge.svg)](https://github.com/coziboy/ventra/actions/workflows/ci.yml)
+
 A macOS menu-bar app that shows your Mac's fans and lets you control them:
 
 - **Auto**: the firmware picks the speed (macOS default).
@@ -35,7 +37,8 @@ On a Mac that is not in the table, the app shows a "Not yet tested on this Mac" 
 
 ### Check your Mac
 
-Build the CLI (`swift build` in `Packages/VentraCore`, see below), then:
+Use the CLI inside the app (`/Applications/Ventra.app/Contents/Helpers/ventra-cli`)
+or build it with `swift build` in `Packages/VentraCore`, then:
 
 ```sh
 ventra-cli list                 # fans, speeds and mode (no root)
@@ -59,6 +62,37 @@ auto-all` does it by hand.
 
 Requires macOS 14 or later.
 
+### Download
+
+1. Download `Ventra-<version>.zip` from the
+   [latest release](../../releases/latest) and unzip it.
+2. Move **Ventra.app** to **Applications**.
+3. Open it. Ventra is not signed with an Apple Developer ID or notarized
+   (that needs a paid Apple account), so macOS blocks it the first time with
+   *"Apple could not verify Ventra is free of malware"*. Allow it once, either way:
+
+   **System Settings** (macOS 15 and later; right-click → Open no longer works there)
+   1. Click **Done** in the warning.
+   2. Open **System Settings → Privacy & Security** and scroll to **Security**.
+   3. Next to *"Ventra" was blocked to protect your Mac*, click **Open Anyway**,
+      then confirm with your password or Touch ID.
+
+   On macOS 14 you can instead right-click Ventra.app → **Open** → **Open**.
+
+   **Terminal** (any version): remove the download quarantine flag, then open it normally.
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Ventra.app
+   ```
+
+macOS remembers the choice; later launches open normally. The CLI ships
+inside the app: `/Applications/Ventra.app/Contents/Helpers/ventra-cli`.
+
+Why trust it? The source is all here, and every release is built from a
+tagged commit by the [Release workflow](.github/workflows/release.yml), which
+prints the zip's SHA-256 in the release notes. Or build it yourself:
+
+### Build from source
+
 ```sh
 brew install xcodegen
 xcodegen generate
@@ -66,9 +100,9 @@ xcodebuild -scheme Ventra -configuration Release -derivedDataPath build/DerivedD
 open build/DerivedData/Build/Products/Release/Ventra.app
 ```
 
-The app is ad-hoc signed and **not notarized**. If you copy a build to another
-Mac, Gatekeeper blocks it: right-click the app and choose **Open**, or run
-`xattr -dr com.apple.quarantine Ventra.app`.
+A build you make yourself is not quarantined, so it opens without the steps above.
+
+### Set up
 
 Click the fan icon in the menu bar, then **Install helper** (one admin
 password prompt). Reading needs no root, but writing to the SMC does: the

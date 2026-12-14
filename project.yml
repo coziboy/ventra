@@ -13,6 +13,8 @@ settings:
     # Ad-hoc signing so `xcodebuild` works without an Apple Developer team.
     CODE_SIGN_IDENTITY: "-"
     ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
 
 packages:
   VentraCore:
@@ -51,8 +53,9 @@ targets:
         LSUIElement: true
         NSPrincipalClass: NSApplication
         CFBundleName: Ventra
-        CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "1"
+        # CI sets both from the release tag (v1.2.3 → 1.2.3) and the run number.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
 
   VentraHelper:
     type: tool

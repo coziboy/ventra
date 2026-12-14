@@ -93,3 +93,7 @@ every fan back to auto. Its log is `/var/log/dev.andreas.ventra.helper.log`.
 2. Add a row to the Compatibility table, with anything chip-specific in Notes.
 3. Add the model ID to `TestedHardware.models` in
    `Packages/VentraCore/Sources/VentraCore/TestedHardware.swift`.
+
+## License
+
+[MIT](LICENSE)

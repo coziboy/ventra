@@ -11,6 +11,19 @@ A macOS menu-bar app that shows your Mac's fans and lets you control them:
   temperature is the hottest CPU/GPU sensor, averaged over ~8 s; the fan
   speeds up at once and slows down gradually.
 
+<table>
+  <tr>
+    <th>Auto</th>
+    <th>Manual</th>
+    <th>Temp curve</th>
+  </tr>
+  <tr valign="top">
+    <td><img src="docs/screenshot-auto.png" width="260" alt="Ventra in Auto mode: one fan at 1,272 rpm, chip at 57 °C"></td>
+    <td><img src="docs/screenshot-manual.png" width="260" alt="Ventra in Manual mode: slider and number field set to 1700 rpm"></td>
+    <td><img src="docs/screenshot-curve.png" width="260" alt="Ventra in Temp curve mode: minimum speed at or below 60 °C, maximum at or above 90 °C, following 59 °C"></td>
+  </tr>
+</table>
+
 Fans go back to **Auto** when you quit Ventra, when it crashes, and when the
 helper is uninstalled.
 

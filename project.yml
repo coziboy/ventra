@@ -46,6 +46,7 @@ targets:
           subpath: Contents/Helpers
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: dev.andreas.Ventra
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Info.plist
       properties:

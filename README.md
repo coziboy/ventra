@@ -25,7 +25,8 @@ A macOS menu-bar app that shows your Mac's fans and lets you control them:
 </table>
 
 Fans go back to **Auto** when you quit Ventra, when it crashes, and when the
-helper is uninstalled.
+helper is uninstalled. Ventra remembers your settings and applies them again
+the next time it opens.
 
 ## Compatibility
 
@@ -121,6 +122,14 @@ Click the fan icon in the menu bar, then **Install helper** (one admin
 password prompt). Reading needs no root, but writing to the SMC does: the
 helper is a small LaunchDaemon that only offers "set fan N to rpm" (clamped to
 the fan's range) and "set fan N to auto".
+
+Tick **Start at login** to open Ventra automatically after you boot and log in.
+Move the app to **Applications** first, so macOS registers the right copy. If
+macOS asks for approval, allow Ventra in **System Settings → General → Login
+Items**.
+
+Ventra remembers each fan's mode, its manual speed and the temperature curve,
+and applies them again the next time it opens.
 
 Uninstall the helper with `sudo scripts/uninstall-helper.sh`; stopping it puts
 every fan back to auto. Its log is `/var/log/dev.andreas.ventra.helper.log`.

@@ -7,7 +7,7 @@ import Observation
 @MainActor
 @Observable
 final class FanViewModel {
-  enum Mode: String, CaseIterable, Identifiable {
+  enum Mode: String, CaseIterable, Identifiable, Codable {
     /// Firmware picks the speed.
     case auto
     /// Hold the rpm from the slider or field.
@@ -25,7 +25,7 @@ final class FanViewModel {
     }
   }
 
-  struct Control: Equatable {
+  struct Control: Equatable, Codable {
     var mode: Mode = .auto
     /// Manual: the user's rpm. Curve: the rpm the curve currently asks for.
     var rpm: Double = 0
@@ -43,6 +43,7 @@ final class FanViewModel {
   static let step: Double = 100
   static let debounce: Duration = .milliseconds(400)
   private static let curveDefaultsKey = "fanCurve"
+  private static let controlsDefaultsKey = "fanControls"
 
   private(set) var fans: [Fan] = []
   private(set) var controls: [Int: Control] = [:]
@@ -60,6 +61,17 @@ final class FanViewModel {
     didSet {
       if let data = try? JSONEncoder().encode(curve) {
         UserDefaults.standard.set(data, forKey: Self.curveDefaultsKey)
+      }
+    }
+  }
+
+  /// The user's choice for each fan not left in auto, restored at launch.
+  /// Only user actions change it: quitting puts the fans back to auto but
+  /// keeps the choice.
+  @ObservationIgnored private var savedControls: [Int: Control] {
+    didSet {
+      if let data = try? JSONEncoder().encode(savedControls) {
+        UserDefaults.standard.set(data, forKey: Self.controlsDefaultsKey)
       }
     }
   }
@@ -83,6 +95,8 @@ final class FanViewModel {
     // Keep the invariant setCurveLow/High maintain: low + 5 <= high inside 30...105.
     curve = saved.flatMap { $0.lowTemp >= 30 && $0.highTemp <= 105 && $0.highTemp - $0.lowTemp >= 5 ? $0 : nil }
       ?? .standard
+    savedControls = UserDefaults.standard.data(forKey: Self.controlsDefaultsKey)
+      .flatMap { try? JSONDecoder().decode([Int: Control].self, from: $0) } ?? [:]
     do {
       let smc = try SMC()
       self.smc = smc
@@ -94,7 +108,8 @@ final class FanViewModel {
     }
     startPolling()
     observeWake()
-    Task { await checkHelper() }
+    // Right after boot the helper can be slow to answer: give it a few tries.
+    Task { await checkHelper(attempts: 5) }
   }
 
   var canControl: Bool { helperStatus == .connected }
@@ -105,6 +120,7 @@ final class FanViewModel {
 
   func setMode(_ mode: Mode, fan: Int) {
     controls[fan, default: Control()].mode = mode
+    saveControl(fan: fan)
     pendingWrites[fan]?.cancel()
     smoothers[fan] = nil
     curveSent[fan] = nil
@@ -121,6 +137,7 @@ final class FanViewModel {
     guard let f = fans.first(where: { $0.id == fan }), rpm.isFinite else { return control(for: fan).rpm }
     // The slider already moves in 100 rpm steps; typed values are only clamped.
     controls[fan, default: Control()].rpm = f.clamp(rpm.rounded())
+    saveControl(fan: fan)
     scheduleWrite(fan: fan)
     return control(for: fan).rpm
   }
@@ -171,6 +188,20 @@ final class FanViewModel {
 
   // MARK: Private
 
+  private func saveControl(fan: Int) {
+    let control = control(for: fan)
+    savedControls[fan] = control.mode == .auto ? nil : control
+  }
+
+  /// Sends the saved manual speeds once the helper is connected. Curve fans
+  /// send on the next poll.
+  private func sendSavedControls() async {
+    curveSent.removeAll()
+    for (fan, control) in controls where control.mode == .manual && savedControls[fan] != nil {
+      await send(fan: fan)
+    }
+  }
+
   private func scheduleWrite(fan: Int) {
     pendingWrites[fan]?.cancel()
     pendingWrites[fan] = Task {
@@ -212,17 +243,25 @@ final class FanViewModel {
     }
   }
 
-  private func checkHelper() async {
+  private func checkHelper(attempts: Int = 1) async {
     guard HelperInstaller.isInstalled else {
       helperStatus = .notInstalled
       return
     }
     helperStatus = .checking
-    do {
-      let version = try await helper.version()
-      helperStatus = version == VentraHelper.version ? .connected : .outdated(version)
-    } catch {
-      helperStatus = .failed(error.localizedDescription)
+    for attempt in 1...attempts {
+      do {
+        let version = try await helper.version()
+        helperStatus = version == VentraHelper.version ? .connected : .outdated(version)
+        await sendSavedControls()
+        return
+      } catch {
+        if attempt == attempts {
+          helperStatus = .failed(error.localizedDescription)
+        } else {
+          try? await Task.sleep(for: .seconds(2))
+        }
+      }
     }
   }
 
@@ -251,7 +290,14 @@ final class FanViewModel {
       self.fans = fans
       readError = nil
       for fan in fans where controls[fan.id] == nil {
-        // First sight: mirror what the SMC is doing now.
+        if let saved = savedControls[fan.id] {
+          // The user's last choice. If the helper is not connected yet,
+          // checkHelper sends it once it is.
+          controls[fan.id] = Control(mode: saved.mode, rpm: fan.clamp(saved.rpm))
+          if saved.mode == .manual { scheduleWrite(fan: fan.id) }
+          continue
+        }
+        // First sight, nothing saved: mirror what the SMC is doing now.
         controls[fan.id] = Control(
           mode: fan.mode.isManual ? .manual : .auto,
           rpm: fan.clamp(((fan.mode.isManual ? fan.targetRPM : fan.actualRPM) / Self.step).rounded() * Self.step))

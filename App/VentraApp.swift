@@ -52,6 +52,8 @@ struct ContentView: View {
         Text(error).font(.caption).foregroundStyle(.red)
       }
 
+      LoginItemView()
+
       HStack {
         helperFooter
         Spacer()
@@ -79,6 +81,34 @@ struct ContentView: View {
         Text("Helper: \(message)").font(.caption).foregroundStyle(.red).lineLimit(3)
         Button("Reinstall helper") { model.installHelper() }
       }
+    }
+  }
+}
+
+/// The "Start at login" checkbox, plus what to do when macOS blocks it.
+struct LoginItemView: View {
+  @State private var loginItem = LoginItem()
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Toggle("Start at login", isOn: Binding(get: { loginItem.isOn }, set: { loginItem.set($0) }))
+        .toggleStyle(.checkbox)
+      if loginItem.needsApproval {
+        Text("Allow Ventra in System Settings → General → Login Items.")
+          .font(.caption)
+          .foregroundStyle(.orange)
+          .fixedSize(horizontal: false, vertical: true)
+        Button("Open Login Items") { loginItem.openSettings() }
+      }
+      if let error = loginItem.error {
+        Text("Start at login: \(error)").font(.caption).foregroundStyle(.red)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    // The setting can change in System Settings: re-read it whenever the menu opens.
+    .onAppear { loginItem.refresh() }
+    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+      loginItem.refresh()
     }
   }
 }
